@@ -1,85 +1,72 @@
-This project employs a complete stack machine learning pipeline to forecast the structural column type given the engineering input parameters such as PCD, weight, elevation, number of legs, wind speed, and seismic zone. It utilizes sophisticated ensemble techniques—Random Forest and XGBoost in stacked architecture—to provide secure and precise predictions.
+# Liquefaction Tank Column Data: Cleaning Pipeline
 
-The solution comprises:
+A repeatable pipeline that cleans a messy engineering spreadsheet of tank support-column records, flags suspect values, and produces a quality report and a model-ready dataset.
 
--Data preprocessing, label encoding, scaling
+The raw data is not included in this repository. See [`data/README.md`](data/README.md) for the expected layout.
 
--Class imbalance handling with SMOTE
+## Problem
 
--Ensemble training with StackingClassifier
+The source sheet had:
+- title and header rows inside the data, and header text repeated partway down
+- blank rows
+- several spellings of the same column label (for example `MC 150 AT 300 APART`, `MC 200 AT 300APART`, `MC 400BOX`)
+- a column type (BOX) that the sheet's own note says not to use
+- seismic zone and wind speed filled for only a small share of rows
+- values that look like unit or entry errors (for example elevation of 5,200 where other values are around 2 to 10)
 
--Multi-class ROC-AUC plot
+## What the pipeline does
 
--A Tkinter GUI-based user interface
+1. Reads the sheet by position, skipping the title and header rows.
+2. Removes blank rows and repeated header text, and logs each removal.
+3. Converts numeric fields and reports any that fail.
+4. Parses column labels into a standard form and maps APART types to class letters.
+5. Keeps seismic zone and wind speed as they are. It does not impute them.
+6. Flags, but does not delete, elevation above 10 m and weight exactly 500 (a possible cap).
+7. Removes exact duplicates on the measured fields, keeping the first copy.
+8. Writes a model-ready subset that excludes BOX types, unparsed labels, flagged rows, and rows missing a numeric feature.
 
-SQLite database for storing predictions
+## Run
 
---Features
- Stacked ML Model with RandomForest and XGBoost
+```bash
+pip install -r requirements.txt
+python3 clean_tanks.py path/to/workbook.xlsx
+```
 
- Data Preprocessing with Label Encoding, Scaling, and SMOTE
+Outputs are written to `outputs/`:
 
-Multi-Class ROC Curve Visualization
+| File | Contents |
+|---|---|
+| `cleaned_tanks_all.csv` | Every valid row, with quality flags |
+| `model_ready.csv` | Rows safe for modelling |
+| `rejected_rows.csv` | Removed rows and the reason for each |
+| `cleaning_log.json` | Row counts after each step |
+| `quality_report.md` | Tables for missingness, suspect values, tank families, and class profile |
 
-Interactive GUI using Tkinter
+## Design choices
 
-Data Persistence with SQLite
+- **No imputation** of seismic zone or wind speed, because most rows are missing them and any fill value would mostly reflect the choice, not the data.
+- **Flag, don't delete**, so a reviewer can check suspect values against the source.
+- **Every removal is logged** with a reason and the source row number.
+- **Model-ready subset is explicit.** The rules are in one place, so the exclusions can be questioned and changed.
 
-Robust input validations & GUI feedback
+## Limitations
 
- Tech Stack
-Python
+- Small dataset. The model-ready subset is a few dozen rows across a handful of classes, so any model built on it is a baseline, not a production result.
+- Several classes have too few rows to model reliably.
+- Elevation and weight anomalies are flagged for review, not confirmed.
+- Class letters follow a mapping from an earlier analysis and should be checked against the engineering standard before use.
 
-Pandas, NumPy, Matplotlib, Seaborn
+## Project structure
 
-scikit-learn, XGBoost, imbalanced-learn (SMOTE)
+```
+clean_tanks.py        pipeline
+requirements.txt      dependencies
+data/README.md        expected input layout (no data included)
+outputs/              generated files (ignored by git)
+```
 
-SQLite3
+## Next steps
 
-Tkinter (GUI)
-
-Project Structure
-Project Root
-│
-├── FinalDSCode.py         # Main Python script
-├── augmented_dataset.xlsx # Input dataset (put this in D://SY4THSEM/DS/)
-├── column_data.db         # SQLite DB (auto-created)
- How to Run
-Clone this repository.
-
-Install required packages:
-
-
-pip install pandas numpy scikit-learn xgboost imbalanced-learn matplotlib seaborn openpyxl
-
-Run the script:
-
-python FinalDSCode.py
-The GUI will appear.
-Put values and click Predict & Save.
-
-Screenshots:
-DATA sets before cleaning
-
-<img width="309" height="252" alt="image" src="https://github.com/user-attachments/assets/0b773b7c-eda9-4a8a-ab04-57ba3250fd03" />
-
-DATA sets after cleaning:
-
-<img width="257" height="231" alt="image" src="https://github.com/user-attachments/assets/2cf51ae8-c090-4075-8416-a5784c56fb6d" />
-
- Confusion Matrix:
- 
- <img width="299" height="235" alt="image" src="https://github.com/user-attachments/assets/302e246b-11aa-4c00-8fbd-04b3a6b49dd9" />
-ROC curve:
-
-<img width="331" height="163" alt="image" src="https://github.com/user-attachments/assets/12342aba-e4d4-4973-9c42-4761f180c344" />
-
-
-
---Future Improvements
-Integrate PDF/CSV export of predictions
-
-Add support for re-training from GUI
-
-Add logging and exception tracking
-
+- Add tests for the label parser and the flag rules.
+- Confirm the elevation unit and the weight-500 rows with the data owner.
+- Add a notebook that shows the quality report and the leaky-versus-honest evaluation comparison.

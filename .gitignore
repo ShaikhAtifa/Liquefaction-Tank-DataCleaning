@@ -1,0 +1,10 @@
+# Raw and derived data: not published (may be confidential)
+data/*.xlsx
+data/*.csv
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
