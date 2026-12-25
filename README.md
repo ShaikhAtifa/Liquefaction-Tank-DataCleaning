@@ -42,6 +42,19 @@ Outputs are written to `outputs/`:
 | `cleaning_log.json` | Row counts after each step |
 | `quality_report.md` | Tables for missingness, suspect values, tank families, and class profile |
 
+## Baseline models
+
+After cleaning, run:
+
+```bash
+pip install -r requirements.txt
+python3 model_baseline.py
+```
+
+This compares several models with repeated cross-validation on real rows only, and shows how evaluation order changes the score. Results are written to `outputs/model_results.md`.
+
+On the current dataset the honest accuracies are around 50 to 55%, against about 33% for always guessing the largest class. Evaluating with augmentation applied before the split gives about 70% on the same rows, which is the leakage this script demonstrates. The spread across models is within the noise of such a small dataset.
+
 ## Design choices
 
 - **No imputation** of seismic zone or wind speed, because most rows are missing them and any fill value would mostly reflect the choice, not the data.
@@ -59,7 +72,8 @@ Outputs are written to `outputs/`:
 ## Project structure
 
 ```
-clean_tanks.py        pipeline
+clean_tanks.py        cleaning pipeline
+model_baseline.py     baseline models and leaky-vs-honest evaluation
 requirements.txt      dependencies
 data/README.md        expected input layout (no data included)
 outputs/              generated files (ignored by git)
@@ -69,4 +83,3 @@ outputs/              generated files (ignored by git)
 
 - Add tests for the label parser and the flag rules.
 - Confirm the elevation unit and the weight-500 rows with the data owner.
-- Add a notebook that shows the quality report and the leaky-versus-honest evaluation comparison.
