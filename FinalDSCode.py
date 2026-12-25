@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 def load_and_preprocess_data():
-    df = pd.read_excel("D://SY4THSEM/DS/augmented_dataset.xlsx")  # Use your actual path
+    df = pd.read_excel(" ")  # Use your actual path
 
     label_encoder = LabelEncoder()
     df["Column_Size"] = label_encoder.fit_transform(df["Column_Size"])
